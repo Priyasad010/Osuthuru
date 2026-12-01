@@ -22,7 +22,7 @@ if ($demo && Env::get('APP_ENV') === 'production') {
 }
 
 try {
-    $files = $demo ? ['v1_catalog_seed.sql', 'demo.sql'] : ['v1_catalog_seed.sql'];
+    $files = $demo ? ['v1_catalog_seed.sql', 'demo.sql', 'showcase.sql'] : ['v1_catalog_seed.sql'];
     $connection = Database::createScriptConnection();
     foreach ($files as $file) {
         $sql = file_get_contents(dirname(__DIR__) . '/database/seed/' . $file);

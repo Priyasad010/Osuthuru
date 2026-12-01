@@ -37,6 +37,7 @@ class DemoSeedTest extends TestCase
         foreach ([1, 2] as $run) {
             Migrator::runScript($db, (string)file_get_contents("{$dir}/seed/v1_catalog_seed.sql"));
             Migrator::runScript($db, (string)file_get_contents("{$dir}/seed/demo.sql"));
+            Migrator::runScript($db, (string)file_get_contents("{$dir}/seed/showcase.sql"));
         }
         $this->assertSame([], Migrator::migrate($db, "{$dir}/migrations"), 'Migrating again changes nothing');
 
@@ -55,6 +56,42 @@ class DemoSeedTest extends TestCase
 
         $hash = $db->query('SELECT password FROM `user` WHERE user_id = 9001')->fetchColumn();
         $this->assertTrue(password_verify('DemoPass123!', $hash));
+
+        $db = null;
+        $root->exec('DROP DATABASE ' . self::DATABASE);
+    }
+
+    public function testShowcaseContentAddsNoAccountsOrdersOrReviews(): void
+    {
+        Env::load(dirname(__DIR__));
+        $root = MlGrants::rootConnection();
+        $root->exec('DROP DATABASE IF EXISTS ' . self::DATABASE);
+        $root->exec('CREATE DATABASE ' . self::DATABASE . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+        $root->exec('GRANT ALL PRIVILEGES ON ' . self::DATABASE . '.* TO ' . $root->quote((string)Env::get('DB_USER', 'app')) . "@'%'");
+
+        $previous = $_ENV['DB_NAME'];
+        $_ENV['DB_NAME'] = self::DATABASE;
+        try {
+            $db = Database::createScriptConnection();
+        } finally {
+            $_ENV['DB_NAME'] = $previous;
+        }
+
+        $dir = dirname(__DIR__) . '/database';
+        Migrator::migrate($db, "{$dir}/migrations");
+        Migrator::runScript($db, (string)file_get_contents("{$dir}/seed/v1_catalog_seed.sql"));
+        foreach ([1, 2] as $run) {
+            Migrator::runScript($db, (string)file_get_contents("{$dir}/seed/showcase.sql"));
+        }
+
+        $value = fn(string $sql) => (int)$db->query($sql)->fetchColumn();
+        foreach (['`user`', 'orders', 'review', 'coupon'] as $table) {
+            $this->assertSame(0, $value("SELECT COUNT(*) FROM {$table}"), $table);
+        }
+        $this->assertSame(1, $value('SELECT published FROM quiz_setting'));
+        $this->assertSame(8, $value('SELECT COUNT(*) FROM product_dosha'));
+        $this->assertSame(3, $value('SELECT COUNT(*) FROM product_batch'));
+        $this->assertSame(0, $value("SELECT COUNT(*) FROM herb_safety WHERE published = 1 AND note_en NOT LIKE 'SAMPLE%'"));
 
         $db = null;
         $root->exec('DROP DATABASE ' . self::DATABASE);

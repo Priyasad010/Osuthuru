@@ -84,6 +84,12 @@ Browser එකේ:
    Merchant ID, Secret දෙන්න (Secret type/paste කරන විට නොපෙනේ). Sandbox සඳහා අනිත් ප්‍රශ්න දෙකට **Enter**.
 4. Shop එකේ order එකක් **PayHere** තෝරා දමා, PayHere documentation හි test card එකකින් ගෙවන්න. Order එක **paid** විය යුතුයි.
 
+### Demonstration content (university / portfolio demo සඳහා පමණි)
+Quiz, product matches, QR batches සහ **DEMO / SAMPLE** ලෙස සලකුණු කළ නියැදි පෙළ දමයි. Accounts, orders, reviews දමන්නේ නැහැ. **ඇත්ත shop එකකට පාවිච්චි කරන්න එපා.**
+```bash
+cd ~/Osuthuru && sh bin/shared/backup.sh && php bin/shared/load_showcase.php
+```
+
 ## 8. ස්වයංක්‍රීය backup
 **Advanced → Scheduled tasks → Add**: command එක, දිනකට වරක්:
 
