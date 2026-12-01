@@ -1167,7 +1167,7 @@ if (str_starts_with($requestUri, '/admin/')) {
 }
 
 // ----------------------------------------------------
-// STRIPE WEBHOOK
+// PAYMENT NOTIFICATIONS (PayHere, Stripe)
 // ----------------------------------------------------
 if ($requestUri === '/payments/payhere/notify' && $requestMethod === 'POST') {
     $result = PayHereService::handleNotification($_POST);

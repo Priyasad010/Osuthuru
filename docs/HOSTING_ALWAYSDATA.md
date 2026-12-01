@@ -72,7 +72,17 @@ Browser එකේ:
 3. Register → email verify → order → admin එකෙන් බලන්න.
 4. **Reports → PDF** download කර බලන්න (memory සීමාව නිසා).
 
-**PayHere (අවශ්‍ය නම්):** Sandbox හි මේ domain එක add කර, `nano .env` හි `PAYHERE_MERCHANT_ID`, `PAYHERE_SECRET` දමන්න.
+### PayHere (online ගෙවීම්)
+> ⚠️ PayHere subdomain භාර ගන්නේ **නැහැ** (`ACCOUNT.alwaysdata.net` add කළ විට *Sub Domains not allowed*). Hosted site එකේ PayHere සඳහා **තමන්ගේම domain එකක්** ඕන; නැත්නම් COD / Bank transfer පාවිච්චි කර PayHere local PC එකෙන් පෙන්වන්න. Free plan එකට තමන්ගේ domain එකක් යොදාගත හැකිදැයි domain එක ගන්න කලින් alwaysdata වෙතින් තහවුරු කරගන්න.
+
+1. https://sandbox.payhere.lk → login → **Integrations → Add Domain/App** → ඔයාගේ domain එක (උදා: `example.lk`) → **Request to allow**.
+2. Status එක **Active / Approved** වන තෙක් ඉන්න. එම domain පේළියේ **Merchant Secret** එක copy කරන්න. (`localhost` හෝ වෙනත් domain එකක secret එක මෙහි වැඩ **නොකරයි**.)
+3. Server එකේ:
+   ```bash
+   cd ~/Osuthuru && php bin/shared/setup_payhere.php && php bin/shared/check_site.php
+   ```
+   Merchant ID, Secret දෙන්න (Secret type/paste කරන විට නොපෙනේ). Sandbox සඳහා අනිත් ප්‍රශ්න දෙකට **Enter**.
+4. Shop එකේ order එකක් **PayHere** තෝරා දමා, PayHere documentation හි test card එකකින් ගෙවන්න. Order එක **paid** විය යුතුයි.
 
 ## 8. ස්වයංක්‍රීය backup
 **Advanced → Scheduled tasks → Add**: command එක, දිනකට වරක්:

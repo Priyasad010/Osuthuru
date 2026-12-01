@@ -157,6 +157,62 @@ class PayHereTest extends TestCase
         $this->assertContains('Payment received but stock is short - restock or refund', $notes);
     }
 
+    public function testPayingTwiceIsFlaggedOnce(): void
+    {
+        $order = $this->order();
+        PayHereService::handleNotification($this->notice($order, '2'));
+        $second = $this->notice($order, '2', ['payment_id' => '320025000002']);
+
+        $this->assertSame('paid_needs_attention', PayHereService::handleNotification($second)['result']);
+        PayHereService::handleNotification($second);
+
+        $notes = array_column(OrderService::getTimeline((int)$order['order_id']), 'note');
+        $this->assertCount(1, array_keys($notes, 'Second payment received - refund required', true));
+        $state = $this->state($order);
+        $this->assertSame(['paid', 3, '320025000001'], [$state['payment_status'], $state['stock'], $state['payment_reference']]);
+    }
+
+    public function testReturningFromPayHereHidesThePayButtonUntilTheResultArrives(): void
+    {
+        $order = $this->order();
+        $page = function (array $order, string $returned): string {
+            $_GET['payment'] = $returned;
+            $html = View::render('shop/order_detail', ['order' => OrderService::getOrderDetails((int)$order['order_id'])], false);
+            unset($_GET['payment']);
+            return $html;
+        };
+        $pay = "/orders/{$order['order_id']}/pay";
+
+        $waiting = $page($order, 'return');
+        $this->assertStringContainsString('/assets/js/payment.js', $waiting);
+        $this->assertStringNotContainsString($pay, $waiting);
+        $this->assertStringContainsString($pay, $page($order, ''));
+
+        PayHereService::handleNotification($this->notice($order, '-2'));
+        $this->assertStringContainsString($pay, $page($order, 'return'));
+
+        PayHereService::handleNotification($this->notice($order, '2'));
+        $paid = $page($order, 'return');
+        $this->assertStringContainsString(t('payhere_paid'), $paid);
+        $this->assertStringNotContainsString('/assets/js/payment.js', $paid);
+    }
+
+    public function testSetupScriptWritesTheKeysWithoutPrintingTheSecret(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'env');
+        file_put_contents($file, "APP_URL=https://shop.test\nPAYHERE_MERCHANT_ID=\nPAYHERE_SECRET=\nPAYHERE_NOTIFY_URL=https://old.test/x\n");
+        $process = proc_open([PHP_BINARY, dirname(__DIR__) . '/bin/shared/setup_payhere.php', $file], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+        fwrite($pipes[0], "1211149\nSecretValue123==\n\n\n");
+        fclose($pipes[0]);
+        $output = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
+        $this->assertSame(0, proc_close($process), $output);
+        $written = (string)file_get_contents($file);
+        unlink($file);
+
+        $this->assertSame("APP_URL=https://shop.test\nPAYHERE_MERCHANT_ID=1211149\nPAYHERE_SECRET=SecretValue123==\nPAYHERE_NOTIFY_URL=\nPAYHERE_SANDBOX=true\n", $written);
+        $this->assertStringNotContainsString('SecretValue123', $output);
+    }
+
     public function testOnlineMethodsAppearOnlyWithTheirKeys(): void
     {
         $this->assertSame(['cod', 'payhere'], CheckoutService::availableMethods());

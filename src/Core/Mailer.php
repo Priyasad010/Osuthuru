@@ -25,8 +25,14 @@ class Mailer
 
     public static function send(string $toEmail, string $toName, string $subject, string $htmlBody, string $textBody = ''): bool
     {
-        $mail = new PHPMailer(true);
         self::$lastError = '';
+        // Demonstration and erased accounts use .invalid addresses, which can never receive mail.
+        // A real mail server would only bounce it back to the shop's own inbox.
+        if (Env::get('MAIL_HOST', 'mailpit') !== 'mailpit' && str_ends_with(strtolower(trim($toEmail)), '.invalid')) {
+            self::$lastError = 'Not sent: a .invalid address cannot receive e-mail';
+            return false;
+        }
+        $mail = new PHPMailer(true);
         // A mail server that does not answer must not leave the page waiting for minutes
         $mail->Timeout = 15;
 

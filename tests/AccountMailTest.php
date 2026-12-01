@@ -91,6 +91,13 @@ class AccountMailTest extends TestCase
         $this->assertStringNotContainsString('8025', View::render('auth/login', []));
     }
 
+    public function testNothingIsSentToInvalidAddressesThroughARealMailServer(): void
+    {
+        $_ENV['MAIL_HOST'] = 'smtp.example.org';
+        $this->assertFalse(Mailer::send('nimali@demo.invalid', 'Demo', 'Subject', '<p>Body</p>'));
+        $this->assertStringContainsString('.invalid', Mailer::$lastError);
+    }
+
     public function testVerifyingLiftsTheLockFromEarlierAttempts(): void
     {
         for ($i = 0; $i < 5; $i++) {

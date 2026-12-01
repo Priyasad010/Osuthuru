@@ -6,6 +6,7 @@ require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use App\Core\Database;
 use App\Core\Env;
+use App\Service\PayHereService;
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -15,8 +16,8 @@ $base = rtrim((string)Env::get('APP_URL', ''), '/');
 $insecure = in_array('--insecure', $argv, true);
 $failed = 0;
 
-$request = function (string $path, array $headers = [], ?array $post = null, string $cookies = '') use ($base, $insecure): array {
-    $curl = curl_init($base . $path);
+$request = function (string $path, array $headers = [], ?array $post = null, string $cookies = '', ?string $address = null) use ($base, $insecure): array {
+    $curl = curl_init($address ?? $base . $path);
     curl_setopt_array($curl, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HEADER => true,
@@ -67,6 +68,18 @@ if (isset($cookie[1]) && preg_match('/name="_csrf_token" value="([^"]+)"/', $pag
     $pdo->prepare('DELETE FROM login_attempts WHERE email = ?')->execute([$probe]);
     $check('Visitors cannot fake their address', (int)$seen['attempts'] === 2 && (int)$seen['addresses'] === 1,
         (int)$seen['attempts'] === 2 ? 'remove the PROXY_IP_HEADER line from .env' : 'the test sign-ins were not recorded');
+}
+
+// PayHere must be able to reach the shop, or paid orders stay unpaid
+if (!PayHereService::isConfigured()) {
+    echo "[--]   PayHere is off. To switch it on: php bin/shared/setup_payhere.php\n";
+} else {
+    $notify = PayHereService::notifyUrl();
+    echo '[--]   PayHere is on, ' . (PayHereService::isSandbox() ? 'test (sandbox)' : 'LIVE') . " payments; results are sent to {$notify}\n";
+    $check('PayHere notify address is a public https address', str_starts_with($notify, 'https://') && !str_contains($notify, 'localhost'), 'check APP_URL and PAYHERE_NOTIFY_URL in .env');
+    // An unsigned notice must be refused for its signature, which proves the address works
+    [$code, $body] = $request('', [], ['check' => '1'], '', $notify);
+    $check('PayHere notify address answers', $code === 400 && str_contains($body, 'Signature does not match'), "status {$code}; clear PAYHERE_NOTIFY_URL in .env unless you need it");
 }
 
 echo $failed === 0 ? "All checks passed.\n" : "{$failed} check(s) failed.\n";

@@ -94,16 +94,25 @@
             </div>
         </div>
 
+        <?php $returned = (string)($_GET['payment'] ?? ''); ?>
+        <?php if ($returned === 'return' && $order['payment_method'] === 'payhere' && $order['payment_status'] === 'paid'): ?>
+            <div class="alert alert-success" role="status"><?= e(t('payhere_paid')) ?></div>
+        <?php endif; ?>
+
         <?php if (\App\Service\PayHereService::canPay($order)): ?>
+            <?php $waiting = $returned === 'return' && $order['payment_status'] === 'unpaid'; ?>
             <div class="card border-0 shadow-sm p-4 mb-4">
                 <h5 class="fw-bold text-success mb-2"><i class="bi bi-phone me-2"></i><?= e(t('payhere_title')) ?></h5>
-                <?php $returned = (string)($_GET['payment'] ?? ''); ?>
-                <?php if ($returned === 'return'): ?>
+                <?php if ($waiting): ?>
                     <div class="alert alert-info small py-2" role="status"><?= e(t('payhere_waiting')) ?></div>
                 <?php elseif ($returned === 'cancelled' || $order['payment_status'] === 'failed'): ?>
                     <div class="alert alert-warning small py-2" role="status"><?= e(t('payhere_not_paid')) ?></div>
                 <?php endif; ?>
-                <?php if (\App\Service\PayHereService::isConfigured()): ?>
+                <?php if ($waiting): ?>
+                    <!-- No pay button while a payment may still be on its way -->
+                    <div><a href="/orders/<?= (int)$order['order_id'] ?>?payment=return" class="btn btn-outline-success"><?= e(t('payhere_check')) ?></a></div>
+                    <script src="/assets/js/payment.js?v=1" defer></script>
+                <?php elseif (\App\Service\PayHereService::isConfigured()): ?>
                     <div><a href="/orders/<?= (int)$order['order_id'] ?>/pay" class="btn btn-brand"><?= e(t('payhere_pay_now')) ?></a></div>
                 <?php else: ?>
                     <p class="small text-muted mb-0"><?= e(t('err_payment_unavailable')) ?></p>

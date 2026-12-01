@@ -143,7 +143,7 @@ The shop was renamed to Osuthuru. A new install needs nothing special. For an ol
 ## PayHere payments
 
 1. Create a free account at [sandbox.payhere.lk](https://sandbox.payhere.lk). Copy the Merchant ID, and add your domain under the integrations settings to get its Merchant Secret.
-2. Put `PAYHERE_MERCHANT_ID` and `PAYHERE_SECRET` in `.env` (never in git or in a chat). Keep `PAYHERE_SANDBOX=true` for testing.
+2. Run `docker compose exec web php bin/shared/setup_payhere.php` (on a server: `php bin/shared/setup_payhere.php`) to put the keys in `.env` (never in git or in a chat). Each domain has its own Merchant Secret. Keep `PAYHERE_SANDBOX=true` for testing.
 3. Checkout then offers PayHere. Test cards are listed in PayHere's documentation.
 
 An order becomes **paid** only when PayHere's signed notification reaches `/payments/payhere/notify`; returning to the shop proves nothing. PayHere cannot reach `localhost`, so on a development PC the payment page works but the order stays unpaid. Test the whole flow on a public HTTPS address (`APP_URL`, or `PAYHERE_NOTIFY_URL`). If an order is paid after its stock ran out, or is charged back, the order timeline says so and an administrator must act. Refunds are made in the PayHere portal.

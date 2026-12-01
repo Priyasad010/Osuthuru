@@ -34,6 +34,13 @@ class PayHereService
         return self::isSandbox() ? self::SANDBOX_URL : self::LIVE_URL;
     }
 
+    /** Where PayHere sends the result of a payment. */
+    public static function notifyUrl(): string
+    {
+        $override = trim((string)Env::get('PAYHERE_NOTIFY_URL', ''));
+        return $override !== '' ? $override : url('payments/payhere/notify');
+    }
+
     /** Whether an order can still be paid through PayHere. */
     public static function canPay(array $order): bool
     {
@@ -57,13 +64,12 @@ class PayHereService
         $amount = (float)$order['total_price'];
         [$first, $last] = array_pad(preg_split('/\s+/u', trim((string)($order['shipping_name'] ?: $order['user_name'])), 2), 2, '');
         $district = (string)($order['district'] ?? '');
-        $notify = (string)Env::get('PAYHERE_NOTIFY_URL', '');
 
         return [
             'merchant_id' => self::merchantId(),
             'return_url' => url("orders/{$orderId}?payment=return"),
             'cancel_url' => url("orders/{$orderId}?payment=cancelled"),
-            'notify_url' => $notify !== '' ? $notify : url('payments/payhere/notify'),
+            'notify_url' => self::notifyUrl(),
             'order_id' => (string)$orderId,
             'items' => "Order #{$orderId}",
             'currency' => self::CURRENCY,
@@ -126,9 +132,12 @@ class PayHereService
     private static function paid(array $order, string $reference): array
     {
         $orderId = (int)$order['order_id'];
-        // Already settled, or the money was later taken back: nothing to do
-        if (in_array($order['payment_status'], ['paid', 'refunded'], true)) {
+        // The money was later taken back: nothing to do
+        if ($order['payment_status'] === 'refunded') {
             return ['ok' => true, 'result' => 'unchanged'];
+        }
+        if ($order['payment_status'] === 'paid') {
+            return self::alreadyPaid($order, $reference);
         }
         self::saveReference($orderId, $reference);
 
@@ -146,6 +155,26 @@ class PayHereService
         $pdo->prepare("UPDATE `orders` SET payment_status = 'paid' WHERE order_id = :id")->execute([':id' => $orderId]);
         OrderService::recordHistory($orderId, (string)$order['status'], 'Payment received but stock is short - restock or refund');
         error_log("PayHere: order {$orderId} was paid but not completed: " . ($confirmed['error'] ?? ''));
+
+        return ['ok' => true, 'result' => 'paid_needs_attention'];
+    }
+
+    /** A repeat of the same notice is harmless; a different payment number means the customer paid twice. */
+    private static function alreadyPaid(array $order, string $reference): array
+    {
+        $orderId = (int)$order['order_id'];
+        $first = (string)($order['payment_reference'] ?? '');
+        if ($first === '') {
+            self::saveReference($orderId, $reference);
+        }
+        if ($first === '' || $reference === '' || $reference === $first) {
+            return ['ok' => true, 'result' => 'unchanged'];
+        }
+        $note = 'Second payment received - refund required';
+        if (!in_array($note, array_column(OrderService::getTimeline($orderId), 'note'), true)) {
+            OrderService::recordHistory($orderId, (string)$order['status'], $note);
+        }
+        error_log("PayHere: order {$orderId} was paid twice; payment {$reference} should be refunded");
 
         return ['ok' => true, 'result' => 'paid_needs_attention'];
     }
