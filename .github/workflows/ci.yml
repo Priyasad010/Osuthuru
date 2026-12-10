@@ -67,3 +67,58 @@ jobs:
         run: pip install -r requirements.txt
       - name: pytest
         run: pytest -q
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: osuthuru
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure the environment
+        run: cp .env.example .env
+      - name: Start the stack
+        run: docker compose up -d --build
+      - name: Install packages, migrate and load demo data
+        run: |
+          docker compose exec -T web composer install --no-interaction --no-progress
+          docker compose exec -T web php bin/migrate.php
+          docker compose exec -T web php bin/seed.php --demo
+          docker compose exec -T web php bin/grant_ml_user.php
+          docker compose exec -T web php bin/create_admin.php
+      - name: Wait for the shop
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8080/api/health && exit 0
+            sleep 2
+          done
+          docker compose logs web
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Browser tests
+        working-directory: e2e
+        run: |
+          export E2E_ADMIN_EMAIL="$(grep '^ADMIN_EMAIL=' ../.env | cut -d= -f2- | tr -d '"')"
+          export E2E_ADMIN_PASSWORD="$(grep '^ADMIN_PASSWORD=' ../.env | cut -d= -f2- | tr -d '"')"
+          npx playwright test
+      - name: Upload the report when a test fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+      - name: Show the web log when a test fails
+        if: failure()
+        run: docker compose logs --tail 100 web
