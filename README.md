@@ -92,7 +92,7 @@ To put the shop on a server with HTTPS, follow [docs/HOSTING.md](docs/HOSTING.md
 docker compose exec web composer test     # PHPUnit
 docker compose exec ml pytest             # ML service
 ```
-PHPUnit rebuilds separate test databases on every run (using `DB_ROOT_PASS`), so development data is not touched. GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the PHP syntax check, PHPUnit, a fresh install with demo data, and pytest.
+PHPUnit rebuilds separate test databases on every run (using `DB_ROOT_PASS`), so development data is not touched. GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the PHP syntax check, PHPUnit, a fresh install with demo data, and pytest. Browser tests (Playwright) live in `e2e/`: with the shop running and demo data loaded, run `cd e2e && npm ci && npx playwright install chromium && E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npx playwright test`; CI runs them in a separate job.
 
 ## Using a phone
 1. In PowerShell run `pwsh bin/set_lan_url.ps1`. It sets `APP_URL` to this PC's network address (add `-Local` to undo).
@@ -201,6 +201,6 @@ Folder listing is off. Bank slips cannot be opened by their address: an administ
 
 Not built (stretch items in the roadmap): leaf identification, review summaries, loyalty points and the recommendation click log.
 
-The full plan is in [docs/ROADMAP.md](docs/ROADMAP.md). For the presentation, follow the [viva demo guide](docs/DEMO_GUIDE.md) (Sinhala).
+Design notes: [docs/DESIGN.md](docs/DESIGN.md). Test cases: [docs/qa/TEST_CASES.md](docs/qa/TEST_CASES.md). Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md) and [docs/DEPLOYMENT_LOG.md](docs/DEPLOYMENT_LOG.md). The full plan is in [docs/ROADMAP.md](docs/ROADMAP.md). For the presentation, follow the [viva demo guide](docs/DEMO_GUIDE.md) (Sinhala).
 
 Customers get one email when an order is placed (card orders: when payment succeeds) and one for each later status change; in development they appear in Mailpit.

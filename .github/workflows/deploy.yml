@@ -1,0 +1,31 @@
+name: Deploy
+
+# Runs only by hand or when a version tag such as v1.0.0 is pushed.
+# Needs the secrets DEPLOY_KEY, DEPLOY_HOST and DEPLOY_USER (a deploy-only SSH key on the server).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Add required reviewers under Settings > Environments > production to approve each deploy
+    environment: production
+    env:
+      DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+    steps:
+      - name: Prepare SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+      - name: Deploy
+        run: ssh "$DEPLOY_USER@$DEPLOY_HOST" "cd ~/Osuthuru && git pull --ff-only && sh bin/prod/deploy.sh"

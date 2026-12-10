@@ -118,10 +118,10 @@ crontab -e
 scp -i C:\path\to\key -r ubuntu@SERVER_IP:osuthuru-backups C:\Users\ඔබ\osuthuru-backups
 ```
 
-Database එකක් ආපසු යෙදීමට (**දැනට ඇති data overwrite වේ**):
+Database එකක් ආපසු යෙදීමට (**දැනට ඇති data overwrite වේ**; සවිස්තර [RUNBOOK.md](RUNBOOK.md) හි):
 
 ```bash
-gunzip -c ~/osuthuru-backups/db_DATE.sql.gz | docker compose -f docker-compose.prod.yml exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot "$MYSQL_DATABASE"'
+sh bin/prod/restore.sh ~/osuthuru-backups/db_DATE.sql.gz
 ```
 
 ## 8. Update කිරීම

@@ -9,7 +9,7 @@ stamp=$(date +%Y-%m-%d_%H%M)
 mkdir -p "$target"
 chmod 700 "$target"
 umask 077
-compose() { docker compose -f docker-compose.prod.yml "$@"; }
+compose() { docker compose -f "${COMPOSE_FILE:-docker-compose.prod.yml}" "$@"; }
 
 compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --default-character-set=utf8mb4 "$MYSQL_DATABASE"' > "$target/db_$stamp.sql"
 # A dump cut short by an error must not pass for a backup
