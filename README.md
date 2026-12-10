@@ -3,12 +3,14 @@
 > Herbal and Ayurvedic e-commerce platform for Sri Lanka, in English and Sinhala.
 > *Know your body → Find the right herb → Verify it is genuine → Buy safely*
 
+**Live demo:** https://osuthuru.alwaysdata.net · **Demo admin:** see [Quick start](#quick-start) (the demonstration site uses sample data; please do not place real orders).
+
 ![Home page](docs/screenshots/home.jpg)
 
 ## Features
 | Area | What it does |
 |---|---|
-| Shop | Catalogue, cart, cash on delivery, bank transfer and card payment, delivery fees by district, coupons, order timeline and emails, invoices, wishlist and back-in-stock alerts |
+| Shop | Catalogue, cart, cash on delivery, bank transfer, PayHere (sandbox) and Stripe card payment (needs keys), delivery fees by district, coupons, order timeline and emails, invoices, wishlist and back-in-stock alerts |
 | Herb knowledge | Bilingual herb dictionary, health topics, search with autocomplete, "did you mean" and voice search |
 | Dosha quiz and safety checker | Prakriti quiz with product suggestions; warnings before payment. Safety answers are never stored |
 | Traceability | Product batches, QR labels and a public Genuine / Expired / Recalled page |
@@ -32,6 +34,7 @@ flowchart LR
     W -->|JSON, 3 s limit, fallback| M[Python FastAPI]
     M -->|read-only user| D
     W -->|server side only| L[Gemini API]
+    W -->|signed notification| P[PayHere]
     W --> S[Stripe]
     W --> E[SMTP / Mailpit]
 ```
@@ -42,8 +45,8 @@ flowchart LR
 
 ## Quick start
 ```bash
-git clone <repo-url> suwoda-herbhub-v2
-cd suwoda-herbhub-v2
+git clone https://github.com/Priyasad010/Osuthuru.git
+cd Osuthuru
 cp .env.example .env
 docker compose up -d --build
 docker compose exec web composer install
@@ -196,7 +199,7 @@ Folder listing is off. Bank slips cannot be opened by their address: an administ
 - [x] Phase 6: Python intelligence service
 - [x] Phase 7: Admin analytics, PWA and quality
 
-Not built (stretch items in the roadmap): PayHere, leaf identification, review summaries, loyalty points and the recommendation click log.
+Not built (stretch items in the roadmap): leaf identification, review summaries, loyalty points and the recommendation click log.
 
 The full plan is in [docs/ROADMAP.md](docs/ROADMAP.md). For the presentation, follow the [viva demo guide](docs/DEMO_GUIDE.md) (Sinhala).
 
